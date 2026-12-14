@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Klaud Console — Cloud Projects</title>
+<meta name="description" content="Klaud Console: service overview, live health monitor, database console and activity log for Cloud Projects.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070A1F;--panel:#0D1431;--line:#242D59;--ink:#EAEEFF;--muted:#99A2D2;
+  --brand:#F5941E;--brand-soft:#FFB558;--live:#58D6FF;--ok:#5BE8A9;--err:#FF7A8A}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Hanken Grotesk",system-ui,sans-serif;line-height:1.55;min-height:100vh}
+h1,h2,h3{font-family:"Unbounded",sans-serif;line-height:1.2}
+a{color:var(--live)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.nav{display:flex;align-items:center;gap:18px;padding:14px 0}
+.mark{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:"Unbounded",sans-serif;font-size:1rem}
+.mark b{color:var(--brand)}
+.nav nav{display:flex;gap:16px;align-items:center}
+.nav nav a{color:var(--muted);text-decoration:none;font-weight:600;font-size:.92rem}
+.nav nav a:hover{color:var(--ink)}
+.nav .right{margin-left:auto;display:flex;gap:12px;align-items:center}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:.8rem;color:var(--muted)}
+.btn{border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-weight:700;color:var(--ink);background:transparent;font-family:inherit;font-size:.9rem;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#160F00}
+.btn.primary:hover{background:var(--brand-soft)}
+.btn.small{padding:6px 12px;font-size:.82rem}
+.btn.danger{color:var(--err)}
+.kicker{color:var(--live);font-weight:700;font-size:.82rem;letter-spacing:.09em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.grid{display:grid;gap:14px}
+.g3{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.svc h3{font-size:.98rem;margin-bottom:4px}
+.svc .tag{float:right;font-size:.72rem;color:var(--brand);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.svc p{font-size:.85rem;color:var(--muted);margin:4px 0 10px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-weight:600;font-size:.82rem}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.up{background:var(--ok)} .down{background:var(--err)} .wait{background:var(--muted)}
+input{background:#0A0F28;border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--ink);font-family:inherit;font-size:.92rem}
+input:focus{outline:2px solid var(--brand);outline-offset:1px;border-color:transparent}
+.status{font-size:.88rem;min-height:1.3em;margin-top:8px}
+.status.ok{color:var(--ok)} .status.err{color:var(--err)}
+.hidden{display:none !important}
+section{margin-top:26px}
+.sechead{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}
+.sechead h2{font-size:1.05rem}
+.sechead .sub{color:var(--muted);font-size:.85rem}
+footer{margin:60px 0 30px;text-align:center;color:var(--muted);font-size:.85rem}
+code{background:#0A0F28;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.85em;color:var(--live)}
+</style>
+</head>
+<body>
+<header class="wrap nav">
+  <a class="mark" href="/">Cloud<b>Projects</b></a>
+  <nav>
+    <a href="/app.html">Dashboard</a>
+    <a href="/console.html" style="color:var(--ink)">Console</a>
+  </nav>
+  <div class="right">
+    <span id="who" class="pill hidden"></span>
+    <button id="signout" class="btn small hidden">Sign out</button>
+  </div>
+</header>
+
+<main class="wrap" id="locked">
+  <div class="card" style="max-width:520px;margin:10vh auto 0;text-align:center">
+    <p class="kicker">KLAUD CONSOLE</p>
+    <h1 style="font-size:1.4rem;margin:10px 0 8px">Sign in to open the console</h1>
+    <p style="color:var(--muted);font-size:.92rem">The console uses the same account as your dashboard.</p>
+    <a class="btn primary" style="margin-top:18px" href="/app.html">Go to Sign in</a>
+  </div>
+</main>
+
+<main class="wrap hidden" id="console">
+  <section style="margin-top:12px">
+    <p class="kicker">KLAUD CONSOLE</p>
+    <h1 style="font-size:1.7rem;margin-top:4px">Your cloud, one pane of glass</h1>
+    <p style="color:var(--muted);margin-top:4px;font-size:.95rem">Like the GCP / AWS / Azure console — but for the free stack your project actually runs on. Each service below has its own provider console; this page ties them together.</p>
+  </section>
+
+  <section>
+    <div class="sechead"><h2>Services</h2><span class="sub">open each provider's console with your GitHub login</span></div>
+    <div class="grid g3">
+      <div class="card svc"><span class="tag">COMPUTE</span><h3>Vercel</h3><p>Frontend and serverless API. Deploys, logs, domains and env variables per project.</p><a class="btn small" href="https://vercel.com/dashboard" target="_blank" rel="noopener">Open Vercel console</a></div>
+      <div class="card svc"><span class="tag">DATABASE</span><h3>Supabase</h3><p>Postgres, auth and SQL editor. The portal and this console run on it too.</p><a class="btn small" href="https://supabase.com/dashboard" target="_blank" rel="noopener">Open Supabase console</a></div>
+      <div class="card svc"><span class="tag">CONTAINERS</span><h3>Render</h3><p>Docker web services and background workers, with logs and health checks.</p><a class="btn small" href="https://dashboard.render.com" target="_blank" rel="noopener">Open Render console</a></div>
+      <div class="card svc"><span class="tag">STORAGE</span><h3>Supabase Storage</h3><p>S3-style buckets for images and files, with policies and image transforms.</p><a class="btn small" href="https://supabase.com/dashboard" target="_blank" rel="noopener">Open Storage</a></div>
+      <div class="card svc"><span class="tag">QUEUE / CACHE</span><h3>Upstash Redis</h3><p>Serverless Redis for queues and caching between your services.</p><a class="btn small" href="https://console.upstash.com" target="_blank" rel="noopener">Open Upstash console</a></div>
+      <div class="card svc"><span class="tag">CI / CD</span><h3>GitHub Actions</h3><p>Pipelines and cron jobs straight from your team repository.</p><a class="btn small" href="https://github.com/klaud-ubbg" target="_blank" rel="noopener">Open the org</a></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead"><h2>Health monitor</h2><span class="sub">live checks from your browser, every 60 s</span>
+      <button id="ping-btn" class="btn small" style="margin-left:auto">Check now</button></div>
+    <div class="card" style="padding:10px 16px">
+      <table id="ping-table">
+        <tr><th>Target</th><th>Status</th><th>Response</th><th>Checked</th></tr>
+      </table>
+      <p style="color:var(--muted);font-size:.8rem;margin:10px 0 6px">"Unreachable" for a gN address usually means its DNS record is not installed yet — submit your CNAME target from the dashboard first.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead"><h2>Database console</h2><span class="sub">a real Postgres table through the cloud API — your rows only (RLS)</span></div>
+    <div class="card">
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input id="kv-k" placeholder="key, e.g. deploy_version" style="flex:1;min-width:160px">
+        <input id="kv-v" placeholder="value, e.g. 1.0.3" style="flex:2;min-width:200px">
+        <button id="kv-add" class="btn primary small">Insert row</button>
+      </div>
+      <p class="status" id="kv-status" role="status"></p>
+      <table id="kv-table" style="margin-top:6px">
+        <tr><th>id</th><th>key</th><th>value</th><th>created_at</th><th></th></tr>
+      </table>
+      <p style="color:var(--muted);font-size:.8rem;margin-top:10px">Equivalent AWS flow: DynamoDB console → Tables → Explore items. Here it is table <code>console_kv</code> on Supabase Postgres, reached through its REST API with row-level security.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead"><h2 id="act-title">Activity</h2><span class="sub">latest submissions</span></div>
+    <div class="card" id="act-box"><p style="color:var(--muted);font-size:.9rem">Nothing yet.</p></div>
+  </section>
+
+  <footer>Klaud Console · Cloud Projects · developed by Aji Teguh, M.Sc</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://iqqtonngjodfsexhpxmd.supabase.co";
+const SUPABASE_KEY = "sb_publishable_jnMVCNi7xnjL3tgHZ9AJkg_9Xly6buT";
+const LECTURER_EMAILS = ["aji.teguh.lecture@gmail.com"];
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const show = (el, on = true) => el.classList.toggle("hidden", !on);
+const esc = v => String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+let user = null;
+
+// ---------- health monitor ----------
+const TARGETS = ["https://cloud-projects.web.id",
+  ...Array.from({length:7}, (_, i) => "https://g" + (i+1) + ".cloud-projects.web.id")];
+function pingRow(url) {
+  const id = "ping-" + url.replace(/\W/g, "");
+  let tr = document.getElementById(id);
+  if (!tr) {
+    tr = document.createElement("tr"); tr.id = id;
+    tr.innerHTML = "<td><a href='" + url + "' target='_blank' rel='noopener'>" + url.replace("https://","") + "</a></td>" +
+      "<td class='st'><span class='dot wait'></span>checking…</td><td class='ms'>—</td><td class='at'>—</td>";
+    $("ping-table").appendChild(tr);
+  }
+  return tr;
+}
+async function ping(url) {
+  const tr = pingRow(url);
+  const t0 = performance.now();
+  try {
+    await fetch(url + "/?cachebust=" + Date.now(), { mode: "no-cors", cache: "no-store" });
+    const ms = Math.round(performance.now() - t0);
+    tr.querySelector(".st").innerHTML = "<span class='dot up'></span>reachable";
+    tr.querySelector(".ms").textContent = ms + " ms";
+  } catch (e) {
+    tr.querySelector(".st").innerHTML = "<span class='dot down'></span>unreachable";
+    tr.querySelector(".ms").textContent = "—";
+  }
+  tr.querySelector(".at").textContent = new Date().toLocaleTimeString();
+}
+function pingAll() { TARGETS.forEach(ping); }
+$("ping-btn").onclick = pingAll;
+
+// ---------- kv console ----------
+async function loadKV() {
+  const { data, error } = await sb.from("console_kv").select("*").order("id", { ascending: false }).limit(30);
+  const t = $("kv-table");
+  t.querySelectorAll("tr:not(:first-child)").forEach(r => r.remove());
+  if (error) { $("kv-status").textContent = error.message; $("kv-status").className = "status err"; return; }
+  for (const row of (data || [])) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td>" + row.id + "</td><td>" + esc(row.k) + "</td><td>" + esc(row.v ?? "") + "</td>" +
+      "<td>" + new Date(row.created_at).toLocaleString() + "</td>" +
+      "<td><button class='btn small danger' data-id='" + row.id + "'>Delete</button></td>";
+    tr.querySelector("button").onclick = async (e) => {
+      await sb.from("console_kv").delete().eq("id", e.target.dataset.id);
+      loadKV();
+    };
+    t.appendChild(tr);
+  }
+}
+$("kv-add").onclick = async () => {
+  const k = $("kv-k").value.trim();
+  if (!k) { $("kv-status").textContent = "Key is required."; $("kv-status").className = "status err"; return; }
+  const { error } = await sb.from("console_kv").insert({ k, v: $("kv-v").value.trim() || null });
+  if (error) { $("kv-status").textContent = error.message; $("kv-status").className = "status err"; return; }
+  $("kv-status").textContent = "Row inserted."; $("kv-status").className = "status ok";
+  $("kv-k").value = ""; $("kv-v").value = "";
+  loadKV();
+};
+
+// ---------- activity ----------
+async function loadActivity() {
+  const isLect = LECTURER_EMAILS.includes(user.email);
+  $("act-title").textContent = isLect ? "Activity — all groups" : "Activity — your submissions";
+  const { data } = await sb.from("submissions").select("*").order("created_at", { ascending: false }).limit(10);
+  if (!data || !data.length) return;
+  const link = (u, t) => (u && /^https?:\/\//i.test(u)) ? "<a href='" + esc(u) + "' target='_blank' rel='noopener'>" + t + "</a>" : "—";
+  let html = "<table><tr><th>When</th><th>World</th><th>Repo</th><th>Live</th><th>Notes</th></tr>";
+  for (const s of data) {
+    html += "<tr><td>" + new Date(s.created_at).toLocaleString() + "</td><td>G" + s.group_no + "</td>" +
+      "<td>" + link(s.repo_url, "repo") + "</td><td>" + link(s.live_url, "live") + "</td>" +
+      "<td>" + (s.notes ? esc(s.notes).slice(0, 80) : "—") + "</td></tr>";
+  }
+  $("act-box").innerHTML = html + "</table>";
+}
+
+// ---------- boot ----------
+$("signout").onclick = async () => { await sb.auth.signOut(); location.href = "/app.html"; };
+function open(session) {
+  user = session.user;
+  show($("locked"), false); show($("console"), true);
+  $("who").textContent = user.email; show($("who"), true); show($("signout"), true);
+  pingAll();
+  setInterval(pingAll, 60000);
+  loadKV();
+  loadActivity();
+}
+sb.auth.getSession().then(({ data }) => { if (data.session) open(data.session); });
+sb.auth.onAuthStateChange((_e, session) => { if (session && !user) open(session); });
+</script>
+</body>
+</html>
