@@ -52,6 +52,17 @@ td a{word-break:break-all}
 .checklist li{margin:6px 0;color:var(--muted)}
 .checklist{padding-left:20px;margin-top:8px}
 footer{margin:60px 0 30px;text-align:center;color:var(--muted);font-size:.85rem}
+.dlrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.dl{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 14px;font-size:.85rem;color:var(--muted)}
+.dl b{color:var(--brand)}
+.dl.now{border-color:var(--brand)}
+.bgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));margin-top:14px}
+.bcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.bcard h3{font-size:.95rem;margin-bottom:2px}
+.bcard .gnum{color:var(--brand);margin-right:6px}
+.bcard p{font-size:.84rem;color:var(--muted);margin:3px 0}
+.bcard .cnt{float:right;font-size:.78rem;color:var(--live)}
+.bcard a{font-size:.84rem}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
@@ -83,6 +94,9 @@ footer{margin:60px 0 30px;text-align:center;color:var(--muted);font-size:.85rem}
     </form>
     <p class="status" id="auth-status" role="status"></p>
     <p style="color:var(--muted);font-size:.85rem;margin-top:14px">We send a one-time sign-in link to your inbox — no password to remember. The link opens your dashboard here.</p>
+    <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
+      <p style="color:var(--muted);font-size:.85rem">Inside your workspace: your team profile, links to your repo and live subdomain, the checkpoint checklist, and a direct line to your lecturer through progress submissions.</p>
+    </div>
   </div>
 </main>
 
@@ -92,6 +106,12 @@ footer{margin:60px 0 30px;text-align:center;color:var(--muted);font-size:.85rem}
     <p class="kicker">WORKSPACE</p>
     <h1 style="font-size:1.8rem;margin-top:6px">Your Cloud World</h1>
     <p class="subhead" id="hello"></p>
+    <div class="dlrow">
+      <span class="dl now"><b>Tue 15 Dec 12:00</b> &nbsp;progress check</span>
+      <span class="dl"><b>Thu 17 Dec 23:59</b> &nbsp;Hello World live (graded)</span>
+      <span class="dl"><b>Mon 21 Dec 23:59</b> &nbsp;code freeze</span>
+      <span class="dl"><b>Tue 22 Dec 08:00</b> &nbsp;SPADA upload · 09:00 Zoom</span>
+    </div>
   </section>
 
   <section class="grid2" style="margin-top:28px">
@@ -118,6 +138,14 @@ footer{margin:60px 0 30px;text-align:center;color:var(--muted);font-size:.85rem}
           <li>Live subdomain: <a id="link-sub" target="_blank" rel="noopener"></a></li>
           <li>Team repos: <a href="https://github.com/klaud-ubbg" target="_blank" rel="noopener">github.com/klaud-ubbg</a></li>
         </ul>
+        <h3 style="font-size:.95rem;margin-top:16px">Checkpoint checklist (15–17 Dec)</h3>
+        <ul class="checklist">
+          <li>Accept the GitHub invitation (check your email)</li>
+          <li>Push an index.html (Hello World) to the main branch</li>
+          <li>Import the repo at vercel.com → Deploy</li>
+          <li>Add your gN.cloud-projects.web.id domain in Vercel → Settings → Domains</li>
+          <li>Submit the CNAME target through the form here</li>
+        </ul>
       </div>
     </div>
 
@@ -137,6 +165,12 @@ footer{margin:60px 0 30px;text-align:center;color:var(--muted);font-size:.85rem}
       </form>
       <p class="status" id="sub-status" role="status"></p>
     </div>
+  </section>
+
+  <section id="board" class="hidden" style="margin-top:24px">
+    <h2 style="font-size:1.15rem">Group boards — all 7 worlds</h2>
+    <p class="subhead">Leader, latest submission and live links per group. Only you (lecturer) see this.</p>
+    <div id="board-grid" class="bgrid"></div>
   </section>
 
   <section class="card" style="margin-top:20px">
@@ -235,8 +269,40 @@ $("sub-form").onsubmit = async (e) => {
   else { say($("sub-status"), "Submitted — your lecturer can see it now.", true); $("sub-form").reset(); await loadSubs(); }
 };
 
+const GROUPS = {1:"Event Hub UBBG",2:"Aceh Rain Watch",3:"Campus Document Vault",
+  4:"UMKM Aceh Catalog",5:"Kantin Online",6:"Lost & Found UBBG",7:"Klaud Status"};
+
+async function loadBoard() {
+  show($("board"), true);
+  const esc = v => String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  const link = (u, t) => (u && /^https?:\/\//i.test(u)) ? "<a href='" + esc(u) + "' target='_blank' rel='noopener'>" + t + "</a>" : "";
+  const [{ data: profs }, { data: subs }] = await Promise.all([
+    sb.from("profiles").select("*"),
+    sb.from("submissions").select("*").order("created_at", { ascending: false })
+  ]);
+  let html = "";
+  for (let g = 1; g <= 7; g++) {
+    const leaders = (profs || []).filter(p => p.group_no === g);
+    const gs = (subs || []).filter(s => s.group_no === g);
+    const last = gs[0];
+    const live = "https://g" + g + ".cloud-projects.web.id";
+    html += "<div class='bcard'><span class='cnt'>" + gs.length + " submission" + (gs.length === 1 ? "" : "s") + "</span>" +
+      "<h3><span class='gnum'>G" + g + "</span>" + GROUPS[g] + "</h3>" +
+      "<p>" + (leaders.length ? "Leader: " + esc(leaders.map(p => p.full_name || p.email).join(", ")) : "No one signed in yet") + "</p>" +
+      (last
+        ? "<p>Last: " + new Date(last.created_at).toLocaleString() + "</p>" +
+          "<p>" + [link(last.repo_url, "repo"), link(last.live_url, "live app"), "<a href='" + live + "' target='_blank' rel='noopener'>g" + g + " site</a>"].filter(Boolean).join(" · ") + "</p>" +
+          (last.cname_target ? "<p>CNAME: <b style='color:var(--live)'>" + esc(last.cname_target) + "</b></p>" : "") +
+          (last.notes ? "<p>“" + esc(last.notes).slice(0, 120) + "”</p>" : "")
+        : "<p>No submissions yet · <a href='" + live + "' target='_blank' rel='noopener'>g" + g + " site</a></p>") +
+      "</div>";
+  }
+  $("board-grid").innerHTML = html;
+}
+
 async function loadSubs() {
   const isLecturer = LECTURER_EMAILS.includes(user.email);
+  if (isLecturer) loadBoard();
   $("subs-title").textContent = isLecturer ? "All submissions (lecturer view)" : "Your submissions";
   const { data, error } = await sb.from("submissions")
     .select("*").order("created_at", { ascending: false }).limit(50);
