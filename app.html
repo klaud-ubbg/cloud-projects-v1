@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your World — Cloud Projects</title>
+<meta name="description" content="Sign in to Cloud Projects and run your own cloud world: team workspace, deployments and submissions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070A1F; --panel:#0D1431; --line:#242D59; --ink:#EAEEFF; --muted:#99A2D2;
+  --brand:#F5941E; --brand-soft:#FFB558; --live:#58D6FF; --navy:#1B1464;
+  --ok:#5BE8A9; --err:#FF7A8A;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:"Hanken Grotesk",system-ui,sans-serif;line-height:1.6;min-height:100vh}
+h1,h2,h3{font-family:"Unbounded",sans-serif;line-height:1.2}
+a{color:var(--live)}
+.wrap{max-width:980px;margin:0 auto;padding:0 24px}
+.nav{display:flex;align-items:center;gap:20px;padding:14px 0}
+.mark{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:"Unbounded",sans-serif;font-size:1rem}
+.mark b{color:var(--brand)}
+.nav .right{margin-left:auto;display:flex;gap:14px;align-items:center}
+.btn{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:10px 18px;font-weight:700;text-decoration:none;color:var(--ink);background:transparent;font-family:inherit;font-size:.95rem;cursor:pointer}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#160F00}
+.btn.primary:hover{background:var(--brand-soft)}
+.btn.ghost:hover{border-color:var(--muted)}
+.btn:disabled{opacity:.5;cursor:wait}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px}
+.kicker{color:var(--live);font-weight:700;font-size:.85rem;letter-spacing:.08em}
+label{display:block;font-weight:600;font-size:.9rem;color:var(--muted);margin:16px 0 6px}
+input,select,textarea{width:100%;background:#0A0F28;border:1px solid var(--line);border-radius:10px;padding:11px 13px;color:var(--ink);font-family:inherit;font-size:1rem}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:1px;border-color:transparent}
+textarea{min-height:80px;resize:vertical}
+.status{margin-top:14px;font-size:.92rem;min-height:1.4em}
+.status.ok{color:var(--ok)} .status.err{color:var(--err)}
+.hidden{display:none !important}
+.auth-box{max-width:460px;margin:7vh auto 0}
+.divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.85rem;margin:20px 0}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.grid2{display:grid;gap:20px;grid-template-columns:1fr 1fr}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:.8rem;color:var(--muted)}
+.subhead{color:var(--muted);font-size:.95rem;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:12px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+td a{word-break:break-all}
+.checklist li{margin:6px 0;color:var(--muted)}
+.checklist{padding-left:20px;margin-top:8px}
+footer{margin:60px 0 30px;text-align:center;color:var(--muted);font-size:.85rem}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header class="wrap nav">
+  <a class="mark" href="/">Cloud<b>Projects</b></a>
+  <div class="right">
+    <span id="who" class="pill hidden"></span>
+    <button id="signout" class="btn ghost hidden">Sign out</button>
+  </div>
+</header>
+
+<!-- ======== AUTH VIEW ======== -->
+<main id="view-auth" class="wrap">
+  <div class="auth-box card">
+    <p class="kicker">YOUR WORLD AWAITS</p>
+    <h1 style="font-size:1.6rem;margin-top:8px">Enter Your World</h1>
+    <p class="subhead">One account per team or learner. Sign in to open your workspace on Cloud Projects.</p>
+
+    <button id="gh-btn" class="btn ghost" style="width:100%;margin-top:22px">Continue with GitHub</button>
+
+    <div class="divider">or use your email</div>
+
+    <form id="email-form">
+      <label for="email">Email address</label>
+      <input id="email" type="email" required placeholder="you@example.com" autocomplete="email">
+      <button id="email-btn" class="btn primary" style="width:100%;margin-top:16px" type="submit">Send magic link</button>
+    </form>
+    <p class="status" id="auth-status" role="status"></p>
+    <p style="color:var(--muted);font-size:.85rem;margin-top:14px">We send a one-time sign-in link to your inbox — no password to remember. The link opens your dashboard here.</p>
+  </div>
+</main>
+
+<!-- ======== DASHBOARD VIEW ======== -->
+<main id="view-dash" class="wrap hidden">
+  <section style="margin-top:4vh">
+    <p class="kicker">WORKSPACE</p>
+    <h1 style="font-size:1.8rem;margin-top:6px">Your Cloud World</h1>
+    <p class="subhead" id="hello"></p>
+  </section>
+
+  <section class="grid2" style="margin-top:28px">
+    <div class="card">
+      <h2 style="font-size:1.1rem">Team profile</h2>
+      <label for="full_name">Name / team leader</label>
+      <input id="full_name" type="text" placeholder="Full name">
+      <label for="group_no">Project world</label>
+      <select id="group_no">
+        <option value="">— choose your project —</option>
+        <option value="1">G1 · Event Hub UBBG</option>
+        <option value="2">G2 · Aceh Rain Watch</option>
+        <option value="3">G3 · Campus Document Vault</option>
+        <option value="4">G4 · UMKM Aceh Catalog</option>
+        <option value="5">G5 · Kantin Online</option>
+        <option value="6">G6 · Lost &amp; Found UBBG</option>
+        <option value="7">G7 · Klaud Status</option>
+      </select>
+      <button id="save-profile" class="btn primary" style="margin-top:18px">Save profile</button>
+      <p class="status" id="profile-status" role="status"></p>
+      <div id="world-links" class="hidden">
+        <h3 style="font-size:.95rem;margin-top:18px">Your world</h3>
+        <ul class="checklist">
+          <li>Live subdomain: <a id="link-sub" target="_blank" rel="noopener"></a></li>
+          <li>Team repos: <a href="https://github.com/klaud-ubbg" target="_blank" rel="noopener">github.com/klaud-ubbg</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:1.1rem">Submit progress</h2>
+      <p class="subhead">Send your repo, live URL and the CNAME target you need. Your lecturer sees every submission.</p>
+      <form id="sub-form">
+        <label for="repo_url">Repository URL</label>
+        <input id="repo_url" type="url" placeholder="https://github.com/klaud-ubbg/...">
+        <label for="live_url">Live URL (Vercel / Render)</label>
+        <input id="live_url" type="url" placeholder="https://your-app.vercel.app">
+        <label for="cname_target">CNAME target for your subdomain (optional)</label>
+        <input id="cname_target" type="text" placeholder="cname.vercel-dns.com">
+        <label for="notes">Notes</label>
+        <textarea id="notes" placeholder="What changed, what you need from the lecturer…"></textarea>
+        <button class="btn primary" style="margin-top:18px" type="submit">Submit</button>
+      </form>
+      <p class="status" id="sub-status" role="status"></p>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:20px">
+    <h2 style="font-size:1.1rem" id="subs-title">Your submissions</h2>
+    <div id="subs-list"><p class="subhead">Nothing yet — your submissions will appear here.</p></div>
+  </section>
+
+  <footer>Cloud Projects · Build Your Own Cloud World · developed by Aji Teguh, M.Sc</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://iqqtonngjodfsexhpxmd.supabase.co";
+const SUPABASE_KEY = "sb_publishable_jnMVCNi7xnjL3tgHZ9AJkg_9Xly6buT"; // publishable key — safe in the browser (RLS on)
+const LECTURER_EMAILS = ["aji.teguh.lecture@gmail.com"];
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+const show = (el, on=true) => el.classList.toggle("hidden", !on);
+const say = (el, msg, ok) => { el.textContent = msg; el.className = "status " + (ok ? "ok" : "err"); };
+
+// ---------- auth ----------
+$("gh-btn").onclick = async () => {
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: "github",
+    options: { redirectTo: location.origin + "/app.html" }
+  });
+  if (error) say($("auth-status"), "GitHub sign-in is not enabled yet — use email below.", false);
+};
+
+$("email-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $("email-btn"); btn.disabled = true;
+  say($("auth-status"), "Sending link…", true);
+  const { error } = await sb.auth.signInWithOtp({
+    email: $("email").value.trim(),
+    options: { emailRedirectTo: location.origin + "/app.html" }
+  });
+  btn.disabled = false;
+  if (error) say($("auth-status"), error.message, false);
+  else say($("auth-status"), "Check your inbox — your sign-in link is on the way.", true);
+};
+
+$("signout").onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+// ---------- dashboard ----------
+let user = null;
+
+async function openDash(session) {
+  user = session.user;
+  show($("view-auth"), false); show($("view-dash"), true);
+  show($("signout"), true);
+  $("who").textContent = user.email; show($("who"), true);
+  $("hello").textContent = "Signed in as " + user.email;
+
+  // profile
+  const { data: prof } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  if (prof) {
+    $("full_name").value = prof.full_name || "";
+    $("group_no").value = prof.group_no || "";
+    updateWorldLinks(prof.group_no);
+  }
+  await loadSubs();
+}
+
+function updateWorldLinks(g) {
+  if (!g) { show($("world-links"), false); return; }
+  const url = "https://g" + g + ".cloud-projects.web.id";
+  $("link-sub").textContent = url.replace("https://",""); $("link-sub").href = url;
+  show($("world-links"), true);
+}
+
+$("save-profile").onclick = async () => {
+  const g = parseInt($("group_no").value) || null;
+  const { error } = await sb.from("profiles").upsert({
+    id: user.id, email: user.email,
+    full_name: $("full_name").value.trim(), group_no: g,
+    updated_at: new Date().toISOString()
+  });
+  if (error) say($("profile-status"), error.message, false);
+  else { say($("profile-status"), "Profile saved.", true); updateWorldLinks(g); }
+};
+
+$("sub-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const g = parseInt($("group_no").value);
+  if (!g) { say($("sub-status"), "Choose your project world in the profile card first, then save.", false); return; }
+  const { error } = await sb.from("submissions").insert({
+    group_no: g,
+    repo_url: $("repo_url").value.trim() || null,
+    live_url: $("live_url").value.trim() || null,
+    cname_target: $("cname_target").value.trim() || null,
+    notes: $("notes").value.trim() || null
+  });
+  if (error) say($("sub-status"), error.message, false);
+  else { say($("sub-status"), "Submitted — your lecturer can see it now.", true); $("sub-form").reset(); await loadSubs(); }
+};
+
+async function loadSubs() {
+  const isLecturer = LECTURER_EMAILS.includes(user.email);
+  $("subs-title").textContent = isLecturer ? "All submissions (lecturer view)" : "Your submissions";
+  const { data, error } = await sb.from("submissions")
+    .select("*").order("created_at", { ascending: false }).limit(50);
+  const box = $("subs-list");
+  if (error) { box.innerHTML = "<p class='status err'>" + error.message + "</p>"; return; }
+  if (!data || !data.length) { box.innerHTML = "<p class='subhead'>Nothing yet — your submissions will appear here.</p>"; return; }
+  const esc = v => String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  const link = (u, t) => (u && /^https?:\/\//i.test(u)) ? "<a href='" + esc(u) + "' target='_blank' rel='noopener'>" + t + "</a>" : "—";
+  let html = "<table><tr><th>When</th><th>World</th><th>Repo</th><th>Live</th><th>CNAME</th><th>Notes</th></tr>";
+  for (const s of data) {
+    html += "<tr><td>" + new Date(s.created_at).toLocaleString() + "</td><td>G" + s.group_no + "</td><td>" +
+      link(s.repo_url, "repo") + "</td><td>" +
+      link(s.live_url, "live") + "</td><td>" +
+      (s.cname_target ? esc(s.cname_target) : "—") + "</td><td>" + (s.notes ? esc(s.notes) : "—") + "</td></tr>";
+  }
+  box.innerHTML = html + "</table>";
+}
+
+// ---------- boot ----------
+sb.auth.onAuthStateChange((_event, session) => {
+  if (session) openDash(session);
+});
+sb.auth.getSession().then(({ data }) => {
+  if (data.session) openDash(data.session);
+});
+</script>
+</body>
+</html>
